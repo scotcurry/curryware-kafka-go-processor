@@ -284,9 +284,42 @@ func TestReplacePlayerWeekPointsWithNoPlayersKeepsTheWeek(t *testing.T) {
 	}
 }
 
+func TestReplacePlayerWeekPointsStoresNameAndPosition(t *testing.T) {
+	db := recreateTables(t, map[string]string{"yahoo_player_week_points": "create_yahoo_player_week_points_table.sql"})
+	name, position := "Cam Little", "K"
+	if _, err := postgreshandlers.ReplacePlayerWeekPoints(context.Background(), weekPoints(523652, 15,
+		draftclasses.PlayerPoints{PlayerId: 41499, Points: 9, PlayerName: &name, PrimaryPosition: &position},
+		draftclasses.PlayerPoints{PlayerId: 40059, Points: 30.2})); err != nil {
+		t.Fatal(err)
+	}
+
+	rows, err := db.Query(`SELECT player_id, coalesce(player_name, ''), coalesce(primary_position, '')
+		FROM yahoo_player_week_points ORDER BY player_id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var got []string
+	for rows.Next() {
+		var id int
+		var storedName, storedPosition string
+		if err := rows.Scan(&id, &storedName, &storedPosition); err != nil {
+			t.Fatal(err)
+		}
+		got = append(got, strconv.Itoa(id)+"|"+storedName+"|"+storedPosition)
+	}
+	if want := []string{"40059||", "41499|Cam Little|K"}; !reflect.DeepEqual(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
 func TestInsertTeamInformationStoresTheOwnedFlag(t *testing.T) {
 	db := recreateTables(t, map[string]string{"all_team_information": "create_all_team_information.sql"})
 	owned := true
+	// Teams stored before the column existed: no flag, and a name the next message no longer has.
+	postgreshandlers.InsertTeamInformation(context.Background(), []leagueclasses.TeamInformation{
+		{LeagueKey: "470.l.523652", TeamKey: "470.l.523652.t.10", TeamID: 10, TeamName: "Old Name", TeamLogo: "b"},
+	})
 
 	postgreshandlers.InsertTeamInformation(context.Background(), []leagueclasses.TeamInformation{
 		{LeagueKey: "470.l.523652", TeamKey: "470.l.523652.t.1", TeamID: 1, TeamName: "Other", TeamLogo: "a"},
@@ -294,7 +327,8 @@ func TestInsertTeamInformationStoresTheOwnedFlag(t *testing.T) {
 			IsOwnedByCurrentLogin: &owned},
 	})
 
-	rows, err := db.Query(`SELECT team_id, is_owned_by_current_login FROM all_team_information ORDER BY team_id`)
+	rows, err := db.Query(`SELECT team_id, team_name, is_owned_by_current_login FROM all_team_information
+		ORDER BY team_id`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -302,17 +336,19 @@ func TestInsertTeamInformationStoresTheOwnedFlag(t *testing.T) {
 	var got []string
 	for rows.Next() {
 		var teamId int
+		var teamName string
 		var ownedFlag sql.NullBool
-		if err := rows.Scan(&teamId, &ownedFlag); err != nil {
+		if err := rows.Scan(&teamId, &teamName, &ownedFlag); err != nil {
 			t.Fatal(err)
 		}
 		value := "null"
 		if ownedFlag.Valid {
 			value = map[bool]string{true: "true", false: "false"}[ownedFlag.Bool]
 		}
-		got = append(got, strconv.Itoa(teamId)+"="+value)
+		got = append(got, strconv.Itoa(teamId)+" "+teamName+"="+value)
 	}
-	if want := []string{"1=null", "10=true"}; !reflect.DeepEqual(got, want) {
+	// The stored team keeps its other columns, as before: only the flag is updated.
+	if want := []string{"1 Other=null", "10 Old Name=true"}; !reflect.DeepEqual(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }

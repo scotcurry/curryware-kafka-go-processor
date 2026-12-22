@@ -50,11 +50,14 @@ func ReplacePlayerWeekPoints(ctx context.Context, weekPoints draftclasses.Player
 	// ON CONFLICT keeps the last value if a message repeats a player.
 	for _, player := range weekPoints.Players {
 		_, err := tx.ExecContext(ctx,
-			`INSERT INTO yahoo_player_week_points (game_id, league_id, player_id, week, points)
-			 VALUES ($1, $2, $3, $4, $5)
+			`INSERT INTO yahoo_player_week_points (game_id, league_id, player_id, week, points, player_name,
+			     primary_position)
+			 VALUES ($1, $2, $3, $4, $5, $6, $7)
 			 ON CONFLICT (game_id, league_id, player_id, week) DO UPDATE SET points = EXCLUDED.points,
+			     player_name = EXCLUDED.player_name, primary_position = EXCLUDED.primary_position,
 			     loaded_at = now()`,
-			weekPoints.GameId, weekPoints.LeagueId, player.PlayerId, weekPoints.Week, player.Points)
+			weekPoints.GameId, weekPoints.LeagueId, player.PlayerId, weekPoints.Week, player.Points,
+			player.PlayerName, player.PrimaryPosition)
 		if err != nil {
 			return 0, fmt.Errorf("inserting %d.l.%d week %d points for player %d: %w",
 				weekPoints.GameId, weekPoints.LeagueId, weekPoints.Week, player.PlayerId, err)

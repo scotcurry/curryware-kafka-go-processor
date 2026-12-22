@@ -243,8 +243,8 @@ func processDraftResultsTopic(ctx context.Context, event *kafka.Message) {
 	logging.LogInfo(ctx, "Draft results replaced", "game_id", draft.GameId, "league_id", draft.LeagueId, "count", count)
 }
 
-// PlayerWeekPointsTopic: one week of drafted players' points, published by the Yahoo API's
-// LoadDraftedPlayerPoints.
+// PlayerWeekPointsTopic: one week of points for the drafted players and the league's replacement pool,
+// published by the Yahoo API's LoadPlayerWeekPoints.
 func processPlayerWeekPointsTopic(ctx context.Context, event *kafka.Message) {
 
 	logging.LogInfo(ctx, "Processing PlayerWeekPointsTopic")

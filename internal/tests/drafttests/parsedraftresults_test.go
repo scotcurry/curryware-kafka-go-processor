@@ -16,7 +16,8 @@ const draftResultsJson = `{"GameId":470,"LeagueId":523652,"DraftStatus":"postdra
 	`"PrimaryPosition":null,"NflTeam":null,"HeadshotUrl":null,"Cost":null}],"RosterPositions":` +
 	`[{"Position":"BN","PositionType":null,"Count":7,"IsStartingPosition":false}]}`
 
-const playerWeekPointsJson = `{"GameId":470,"LeagueId":523652,"Week":15,"Players":[{"PlayerId":40059,"Points":30.20}]}`
+const playerWeekPointsJson = `{"GameId":470,"LeagueId":523652,"Week":15,"Players":[{"PlayerId":40059,"Points":30.20,` +
+	`"PlayerName":"Jahmyr Gibbs","PrimaryPosition":"RB"}]}`
 
 func encode(s string) string { return base64.StdEncoding.EncodeToString([]byte(s)) }
 
@@ -79,6 +80,10 @@ func TestParsePlayerWeekPoints(t *testing.T) {
 	}
 	if len(weekPoints.Players) != 1 || weekPoints.Players[0].PlayerId != 40059 || weekPoints.Players[0].Points != 30.20 {
 		t.Errorf("Unexpected players: %+v", weekPoints.Players)
+	}
+	if player := weekPoints.Players[0]; player.PlayerName == nil || *player.PlayerName != "Jahmyr Gibbs" ||
+		player.PrimaryPosition == nil || *player.PrimaryPosition != "RB" {
+		t.Errorf("Unexpected name or position: %+v", player)
 	}
 }
 

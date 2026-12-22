@@ -34,9 +34,10 @@ type RosterPosition struct {
 	IsStartingPosition bool    `json:"IsStartingPosition"`
 }
 
-// PlayerWeekPoints is a PlayerWeekPointsTopic message: the drafted players' Yahoo-scored points for one
-// week of one league, as serialized by the Yahoo API's PlayerWeekPointsModel (LoadDraftedPlayerPoints), e.g.
-// {"GameId":470,"LeagueId":523652,"Week":15,"Players":[{"PlayerId":40059,"Points":30.20}]}.
+// PlayerWeekPoints is a PlayerWeekPointsTopic message: Yahoo-scored points for one week of one league, for
+// every drafted player and the league's replacement pool, as serialized by the Yahoo API's
+// PlayerWeekPointsModel (LoadPlayerWeekPoints), e.g. {"GameId":470,"LeagueId":523652,"Week":15,
+// "Players":[{"PlayerId":40059,"Points":30.20,"PlayerName":"Jahmyr Gibbs","PrimaryPosition":"RB"}]}.
 type PlayerWeekPoints struct {
 	GameId   int            `json:"GameId"`
 	LeagueId int            `json:"LeagueId"`
@@ -44,8 +45,11 @@ type PlayerWeekPoints struct {
 	Players  []PlayerPoints `json:"Players"`
 }
 
-// PlayerPoints is one player's fantasy points for the week under the league's scoring.
+// PlayerPoints is one player's fantasy points for the week under the league's scoring. The name and
+// position place undrafted pool players, who have no draft_results row.
 type PlayerPoints struct {
-	PlayerId int     `json:"PlayerId"`
-	Points   float64 `json:"Points"`
+	PlayerId        int     `json:"PlayerId"`
+	Points          float64 `json:"Points"`
+	PlayerName      *string `json:"PlayerName"`
+	PrimaryPosition *string `json:"PrimaryPosition"`
 }

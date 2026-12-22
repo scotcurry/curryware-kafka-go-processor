@@ -14,4 +14,6 @@ type TeamInformation struct {
 	DraftGrade             string `json:"DraftGrade"`
 	ManagerNicknames       string `json:"ManagerNicknames"`
 	ManagerFeloScore       int    `json:"ManagerFeloScores"`
+	// True for the team of the Yahoo account that loaded it; null for the others.
+	IsOwnedByCurrentLogin *bool `json:"IsOwnedByCurrentLogin"`
 }

@@ -2,6 +2,7 @@ package kafkahandlers
 
 import (
 	"context"
+	"curryware-kafka-go-processor/internal/fantasyclasses/draftclasses"
 	"curryware-kafka-go-processor/internal/fantasyclasses/leagueclasses"
 	"curryware-kafka-go-processor/internal/fantasyclasses/playerclasses"
 	"curryware-kafka-go-processor/internal/fantasyclasses/teamclasses"
@@ -78,7 +79,9 @@ func ConsumeMessages(server string) {
 		"AllLeagueInformationTopic": processAllLeagueInformationTopic,
 		"AllTeamInformationTopic":   processAllLeagueTeamInformationTopic,
 		"DatadogValidationTopic":    processDatadogValidationTopic,
+		"DraftResultsTopic":         processDraftResultsTopic,
 		"PlayerTopicDaily":          processPlayerTopicDaily,
+		"PlayerWeekPointsTopic":     processPlayerWeekPointsTopic,
 		"StatDescriptionTopic":      processStatDescriptionTopic,
 		"StatValueTopic":            processStatValueTopic,
 		//		"StatisticsTopic":            processStatisticsTopic,
@@ -220,6 +223,44 @@ func processStatValueTopic(ctx context.Context, event *kafka.Message) {
 		return
 	}
 	logging.LogInfo(ctx, "League stat values replaced", "count", count)
+}
+
+// DraftResultsTopic: a league's whole draft and lineup slots, published by the Yahoo API's LoadDraftResults.
+func processDraftResultsTopic(ctx context.Context, event *kafka.Message) {
+
+	logging.LogInfo(ctx, "Processing DraftResultsTopic")
+	draft, err := jsonhandlers.ParseJSON[draftclasses.DraftResults](string(event.Value))
+	if err != nil {
+		logging.LogError(ctx, "Error parsing draft results", "error", err.Error())
+		return
+	}
+
+	count, err := postgreshandlers.ReplaceDraftResults(ctx, draft)
+	if err != nil {
+		logging.LogError(ctx, "Error replacing draft results", "error", err.Error())
+		return
+	}
+	logging.LogInfo(ctx, "Draft results replaced", "game_id", draft.GameId, "league_id", draft.LeagueId, "count", count)
+}
+
+// PlayerWeekPointsTopic: one week of points for the drafted players and the league's replacement pool,
+// published by the Yahoo API's LoadPlayerWeekPoints.
+func processPlayerWeekPointsTopic(ctx context.Context, event *kafka.Message) {
+
+	logging.LogInfo(ctx, "Processing PlayerWeekPointsTopic")
+	weekPoints, err := jsonhandlers.ParseJSON[draftclasses.PlayerWeekPoints](string(event.Value))
+	if err != nil {
+		logging.LogError(ctx, "Error parsing player week points", "error", err.Error())
+		return
+	}
+
+	count, err := postgreshandlers.ReplacePlayerWeekPoints(ctx, weekPoints)
+	if err != nil {
+		logging.LogError(ctx, "Error replacing player week points", "error", err.Error())
+		return
+	}
+	logging.LogInfo(ctx, "Player week points replaced", "game_id", weekPoints.GameId,
+		"league_id", weekPoints.LeagueId, "week", weekPoints.Week, "count", count)
 }
 
 func processAllLeagueInformationTopic(ctx context.Context, event *kafka.Message) {

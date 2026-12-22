@@ -10,8 +10,8 @@ import (
 func InsertTeamInformation(ctx context.Context, teamInfo []leagueclasses.TeamInformation) int {
 	sqlStatement := `INSERT INTO all_team_information (league_key, team_key, team_id, team_name, team_logo,
                          previous_season_team_rank, number_of_moves, number_of_trades, draft_position, draft_grade, 
-                         draft_recap_url, manager_nicknames, manager_felo_score)
-				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13) ON CONFLICT DO NOTHING`
+                         draft_recap_url, manager_nicknames, manager_felo_score, is_owned_by_current_login)
+				VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) ON CONFLICT DO NOTHING`
 
 	for counter := 0; counter < len(teamInfo); counter++ {
 		leagueKey := teamInfo[counter].LeagueKey
@@ -27,9 +27,10 @@ func InsertTeamInformation(ctx context.Context, teamInfo []leagueclasses.TeamInf
 		draftGrade := teamInfo[counter].DraftGrade
 		managerNickname := teamInfo[counter].ManagerNicknames
 		managerFeloScore := teamInfo[counter].ManagerFeloScore
+		isOwnedByCurrentLogin := teamInfo[counter].IsOwnedByCurrentLogin
 
 		count, err := ExecStatement(ctx, sqlStatement, leagueKey, teamKey, teamId, teamName, teamUrl, previousSeasonTeamRank,
-			numberOfMoves, numberOfTrades, draftPosition, draftGrade, draftRecapURL, managerNickname, managerFeloScore)
+			numberOfMoves, numberOfTrades, draftPosition, draftGrade, draftRecapURL, managerNickname, managerFeloScore, isOwnedByCurrentLogin)
 		if err != nil {
 			logger.LogError(ctx, "Error inserting team information record", "error", err.Error(), "team_key", teamKey)
 			continue
